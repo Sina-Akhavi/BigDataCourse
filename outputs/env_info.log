@@ -1,0 +1,15 @@
+=== Tool Versions ===
+Python 3.11.18
+Docker version 28.1.1, build 4eba377
+Docker Compose version v2.35.1
+git version 2.25.1
+=== Python Libraries ===
+confluent-kafka==2.16.2
+pyarrow==26.0.1
+=== Hardware ===
+CPU(s):                               4
+Model name:                           Intel(R) Core(TM) i3-5005U CPU @ 2.00GHz
+NUMA node0 CPU(s):                    0-3
+              total        used        free      shared  buff/cache   available
+Mem:           15Gi       5.8Gi       1.2Gi       479Mi       8.5Gi       8.9Gi
+Swap:         6.0Gi       1.0Mi       6.0Gi

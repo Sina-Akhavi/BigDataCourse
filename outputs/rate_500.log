@@ -1,0 +1,9 @@
+
+--- Replay Summary ---
+Input file   : data/ethereum_1.2M.parquet
+Topic        : raw-tx-stream
+Target rate  : 500.00 msg/sec
+Sent count   : 10000
+Dropped count: 0
+Duration     : 20.001 sec
+Actual rate  : 499.97 msg/sec

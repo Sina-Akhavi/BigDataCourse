@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>گزارش فاز ۱ پروژه عملی کلان‌داده</title>
+  <style>
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("fonts/Vazirmatn-Variable.woff2") format("woff2");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @page {
+      size: A4;
+      margin: 16mm 16mm 16mm 16mm;
+    }
+    body {
+      font-family: "Vazirmatn", "B Nazanin", Tahoma, sans-serif;
+      font-size: 13px;
+      line-height: 1.75;
+      color: #1f2937;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #ffffff;
+    }
+    header {
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      color: #1e3a8a;
+    }
+    header .subtitle {
+      margin: 4px 0 0 0;
+      font-size: 12.5px;
+      color: #4b5563;
+    }
+    .meta-box {
+      text-align: left;
+      font-size: 12px;
+      color: #374151;
+      line-height: 1.6;
+    }
+    h2 {
+      font-size: 15px;
+      color: #1e3a8a;
+      border-right: 4px solid #2563eb;
+      padding-right: 8px;
+      margin-top: 20px;
+      margin-bottom: 8px;
+      page-break-after: avoid;
+    }
+    p {
+      margin: 6px 0 10px 0;
+      text-align: justify;
+    }
+    ul {
+      margin: 6px 0 10px 0;
+      padding-right: 20px;
+    }
+    li {
+      margin-bottom: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 12.5px;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 7px 10px;
+      text-align: center;
+    }
+    th {
+      background-color: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+    td.ltr, code {
+      direction: ltr;
+      unicode-bidi: embed;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 11.5px;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: #0f172a;
+    }
+    pre {
+      direction: ltr;
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      page-break-inside: avoid;
+    }
+    .note {
+      background: #f0f9ff;
+      border-right: 3px solid #0284c7;
+      padding: 8px 12px;
+      margin: 10px 0;
+      font-size: 12.5px;
+      page-break-inside: avoid;
+    }
+    @media print {
+      body {
+        padding: 0;
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>گزارش فاز ۱ پروژه عملی درس کلان‌داده</h1>
+      <p class="subtitle">پیاده‌سازی خط لوله بازپخش جریانی تراکنش‌های اتریوم (Parquet &rarr; Python Replayer &rarr; Apache Kafka)</p>
+    </div>
+    <div class="meta-box">
+      <strong>نام دانشجو:</strong> سینا اخوی (۴۰۴۷۲۳۰۰۹)<br />
+      <strong>استاد:</strong> دکتر حسن نادری<br />
+      <strong>دستیاران آموزشی:</strong> فروغ کوهی، مرتضی طالبی، جواد محمدی
+    </div>
+  </header>
+
+  <h2>۱. معرفی دیتاست و سیاست پردازش رکوردها</h2>
+  <p>
+    دیتاست مورد استفاده فایل مشترک <code>ethereum_1.2M.parquet</code> است که شامل <strong>۱٬۲۰۰٬۰۰۰</strong> رکورد تراکنش تاریخی شبکه اتریوم در قالب ۲۱ ستون (شامل فیلدهایی نظیر <code>hash</code>، <code>block_number</code>، <code>block_timestamp</code>، <code>from_address</code>، <code>to_address</code>، <code>value</code>، <code>gas</code>، <code>gas_price</code> و داده‌های اضافی مانند <code>input</code>) است. برای بهینه‌سازی مصرف حافظه و جلوگیری از گلوگاه در نرخ‌های بالا، برنامه بازپخش‌کننده با استفاده از کتابخانه <code>pyarrow</code> فایل را به صورت دسته‌ای (<code>batch_size=1000</code>) و با هرس ستونی (Column Pruning) تنها روی ۸ ستون مورد نیاز می‌خواند.
+  </p>
+  <ul>
+    <li><strong>سیاست رکوردهای ناقص:</strong> فیلد <code>to_address</code> به دلیل ماهیت تراکنش‌های ساخت قرارداد هوشمند (Contract Creation) مجاز به داشتن مقدار <code>null</code> است. اما در صورت نبود <code>hash</code> یا <code>block_timestamp</code>، رکورد حذف شده و در شمارنده <code>Dropped count</code> ثبت می‌شود (در هر دو آزمون ۱۰٬۰۰۰ تایی تعداد رکورد حذف‌شده <strong>۰</strong> بود).</li>
+    <li><strong>حفظ دقت عددی (Wei):</strong> از آنجا که ستون <code>value</code> در فایل Parquet با نوع <code>double</code> و <code>gas_price</code> با نوع <code>int64</code> ذخیره شده‌اند، تبدیل مستقیم به <code>float</code> در JSON ممکن است باعث نمایش علمی (مانند <code>1e+18</code>) یا افت دقت بیشتر شود. در تابع <code>preserve_wei</code>، مقادیر به صورت رشته عددی دقیق بدون نماد علمی سریال‌سازی می‌شوند و مقادیر نامعتبر (<code>NaN</code>/<code>Inf</code>) به <code>null</code> نگاشت می‌گردند.</li>
+    <li><strong>تفکیک زمان رویداد و زمان ورود:</strong> مقدار <code>block_timestamp</code> عیناً از دیتاست تاریخی به فرمت ISO-8601 UTC حفظ شده و همزمان فیلد <code>ingestion_time</code> با ساعت لحظه‌ای UTC در زمان ارسال به کافکا درج می‌شود.</li>
+  </ul>
+
+  <h2>۲. نمونه پیام ارسالی و شواهد اجرای مصرف‌کننده</h2>
+  <p>
+    برای راستی‌آزمایی صحت تبدیل داده و تفکیک زمانی، ابتدا ۵ رکورد اولیه به موضوع <code>raw-tx-stream</code> ارسال و با ابزار <code>kafka-console-consumer.sh</code> مشاهده شد. نمونه اولین پیام دریافتی از کافکا:
+  </p>
+  <pre>{
+  "hash": "0x5ba43e2c9bf7ff561113e25cc09652e525330761a806e05848c5500e4e6e8513",
+  "block_number": 12351311,
+  "block_timestamp": "2021-05-01T23:27:00+00:00",
+  "from_address": "0x58be8df2dddddbe9aebea4d4fd501739d69eb925",
+  "to_address": "0x00000000000003441d59dde9a90bffb1cd3fabf1",
+  "value": "0",
+  "gas": 300000,
+  "gas_price": "992339955693",
+  "ingestion_time": "2026-12-07T19:24:58.137099+00:00"
+}</pre>
+  <p>
+    تطبیق مستقیم همین رکورد با ردیف اول فایل ورودی Parquet (ذخیره‌شده در <code>outputs/verify_source.log</code>) نشان می‌دهد که <code>hash</code>، مقدار <code>value</code> و زمان تاریخی رویداد (<code>2021-05-01 23:27:00</code>) دقیقاً حفظ شده و <code>ingestion_time</code> زمان واقعی بازپخش را ثبت کرده است. همچنین پس از اتمام آزمون اولیه (۵ پیام) و دو آزمون اصلی (۱۰٬۰۰۰ + ۱۰٬۰۰۰ پیام)، استعلام آفست از کافکا (<code>outputs/topic_offsets.log</code>) ذخیره کامل تمامی ۲۰٬۰۰۵ پیام را تأیید می‌کند:
+  </p>
+  <pre>$ docker exec -it bigdata-kafka /opt/kafka/bin/kafka-get-offsets.sh \
+    --bootstrap-server localhost:9092 --topic raw-tx-stream
+raw-tx-stream:0:20005</pre>
+
+  <h2>۳. پیکربندی اجرا، نسخه‌ها و مشخصات سخت‌افزاری</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>مؤلفه / ابزار</th>
+        <th>نسخه / پیکربندی مورد استفاده</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>سخت‌افزار سیستم اجرا</td>
+        <td class="ltr">Intel Core i3-5005U @ 2.00GHz (4 Threads) | 15 GiB RAM | Ubuntu Linux</td>
+      </tr>
+      <tr>
+        <td>پایتون و کتابخانه‌ها</td>
+        <td class="ltr">Python 3.11.18 | confluent-kafka==2.16.2 | pyarrow==26.0.1</td>
+      </tr>
+      <tr>
+        <td>داکر و گیت</td>
+        <td class="ltr">Docker 28.1.1 | Docker Compose v2.35.1 | Git 2.25.1</td>
+      </tr>
+      <tr>
+        <td>کارگزار کافکا و موضوع</td>
+        <td class="ltr">apache/kafka:3.9.0 (KRaft, Single-Node, Heap 256–512MB) | raw-tx-stream (P=1, RF=1)</td>
+      </tr>
+      <tr>
+        <td>تنظیمات Producer</td>
+        <td class="ltr">linger.ms=5, batch.num.messages=1000, key=tx.hash (UTF-8), Drift-free perf_counter pacing</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>۴. نتایج آزمون دو نرخ و تحلیل اختلاف</h2>
+  <p>
+    آزمون ارسال ۱۰٬۰۰۰ تراکنش در دو نرخ هدف ۱۰۰ و ۵۰۰ پیام بر ثانیه با پارامترهای خط فرمان <code>--rate</code> و <code>--limit</code> اجرا شد و خروجی آن‌ها در فایل‌های <code>outputs/rate_100.log</code> و <code>outputs/rate_500.log</code> ثبت گردید:
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>نرخ هدف (پیام/ثانیه)</th>
+        <th>تعداد ارسال‌شده</th>
+        <th>تعداد حذف‌شده</th>
+        <th>مدت اجرا (ثانیه)</th>
+        <th>نرخ واقعی (پیام/ثانیه)</th>
+        <th>درصد خطا</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>۱۰۰</td>
+        <td>۱۰٬۰۰۰</td>
+        <td>۰</td>
+        <td class="ltr">100.001</td>
+        <td class="ltr">100.00</td>
+        <td class="ltr">0.00%</td>
+      </tr>
+      <tr>
+        <td>۵۰۰</td>
+        <td>۱۰٬۰۰۰</td>
+        <td>۰</td>
+        <td class="ltr">20.001</td>
+        <td class="ltr">499.97</td>
+        <td class="ltr">0.006%</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <strong>تحلیل اختلاف نرخ هدف و نرخ واقعی:</strong> به دلیل استفاده از الگوریتم زمان‌بندی بدون انباشت خطا (مقایسه <code>sent / rate</code> با ساعت دقیق <code>time.perf_counter()</code> از لحظه شروع به جای <code>sleep</code> ثابت)، انحراف نرخ در هر دو آزمون کمتر از ۰.۰۱٪ بوده است. اختلاف بسیار جزئی ۱ میلی‌ثانیه‌ای (<code>100.001s</code> و <code>20.001s</code>) ناشی از دقت زمان‌بند سیستم‌عامل در تابع <code>time.sleep</code>، زمان کوتاه انتظار تابع <code>producer.flush()</code> در پایان اجرا برای دریافت تأییدیه نهایی از بروکر، و سربار ناچیز رمزگشایی هر دسته ۱٬۰۰۰تایی Parquet است.
+  </div>
+
+  <h2>۵. محدودیت‌های استقرار تک‌گرهی در مقایسه با محیط صنعتی</h2>
+  <p>
+    استقرار فعلی شامل یک کارگزار کافکا، یک پارتیشن و ضریب تکثیر ۱ است که نقطه شکست واحد (Single Point of Failure) ایجاد می‌کند؛ در صورت از کار افتادن کانتینر یا دیسک، هم دسترس‌پذیری متوقف می‌شود و هم امکان از دست رفتن داده‌ها وجود دارد، و همچنین تنها یک مصرف‌کننده در هر Consumer Group می‌تواند به صورت همزمان داده بخواند. در مقابل، استقرار صنعتی توزیع‌شده از خوشه‌ای شامل چند کارگزار، ضریب تکثیر حداقل ۳ (برای تحمل خطا و دسترس‌پذیری بالا) و چند پارتیشن بهره می‌برد تا توان عملیاتی (Throughput) به صورت افقی میان چندین مصرف‌کننده موازی مقیاس‌پذیر شود.
+  </p>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+data/*.parquet
+.env
+BigData_phase01.pdf
